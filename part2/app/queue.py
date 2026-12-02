@@ -7,6 +7,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+class DatabaseUnavailable(RuntimeError):
+    """The database could not complete a queue operation."""
+
+
 def validate_name(name: str) -> str:
     line_breaks = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
     if not isinstance(name, str) or any(char in name for char in line_breaks):

@@ -1,0 +1,24 @@
+services:
+  app:
+    environment:
+      ENABLE_METRICS: "1"
+  db-exporter:
+    image: oliver006/redis_exporter:v1.72.1
+    environment:
+      REDIS_ADDR: "redis://${REDIS_HOST:-db}:${REDIS_PORT:-6379}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?Set a private REDIS_PASSWORD in .env}"
+    networks:
+      - default
+      - queue-db
+    depends_on:
+      db:
+        condition: service_healthy
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+volumes:
+  prometheus-data:
