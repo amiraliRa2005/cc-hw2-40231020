@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Select capture stage
+        run: echo "CAPTURE_STAGE=$(cat .github/evidence-stage.txt)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -24,7 +26,7 @@ jobs:
           from playwright.sync_api import sync_playwright
           stage=Path('.github/evidence-stage.txt').read_text().strip()
           root='https://github.com/'+os.environ['GITHUB_REPOSITORY']
-          urls={'pages':'https://amiralira2005.github.io/cc-hw2-40231020/', 'tags':root+'/tags','main-run':root+'/actions/runs/46934435015','branch-run':root+'/actions/runs/46913566181','package':'https://github.com/users/amiraliRa2005/packages/container/package/lab-queue','hello-package':'https://github.com/users/amiraliRa2005/packages/container/package/cc-hello','pull-request':root+'/pull/1'}
+          urls={'pages':'https://amiralira2005.github.io/cc-hw2-40231020/', 'tags':root+'/tags','main-run':root+'/actions/runs/46934435015','branch-run':root+'/actions/runs/46913566181','package':'https://github.com/users/amiraliRa2005/packages/container/package/lab-queue','hello-package':'https://github.com/users/amiraliRa2005/packages/container/package/cc-hello','pull-request':root+'/pull/1','deploy-run':root+'/actions/runs/46934891741'}
           with sync_playwright() as p:
               browser=p.chromium.launch()
               page=browser.new_page(viewport={'width':1560,'height':1100})
@@ -36,12 +38,14 @@ jobs:
               browser.close()
           PY
       - uses: actions/download-artifact@v4
+        if: env.CAPTURE_STAGE == 'second'
         with:
           name: docker-evidence
           run-id: 46932485048
           github-token: ${{ github.token }}
           path: evidence/raw
-      - run: |
+      - if: env.CAPTURE_STAGE == 'second'
+        run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xterm imagemagick
           python .github/render_evidence.py
