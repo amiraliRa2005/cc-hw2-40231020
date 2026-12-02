@@ -4,6 +4,7 @@ on:
     branches: [web-evidence]
 permissions:
   contents: read
+  actions: read
 jobs:
   screenshots:
     runs-on: ubuntu-latest
@@ -23,7 +24,7 @@ jobs:
           from playwright.sync_api import sync_playwright
           stage=Path('.github/evidence-stage.txt').read_text().strip()
           root='https://github.com/'+os.environ['GITHUB_REPOSITORY']
-          urls={'pages':'https://amiralira2005.github.io/cc-hw2-40231020/', 'tags':root+'/tags','main-run':root+'/actions/runs/46913017473','branch-run':root+'/actions/runs/46913566181','package':'https://github.com/users/amiraliRa2005/packages/container/package/lab-queue'}
+          urls={'pages':'https://amiralira2005.github.io/cc-hw2-40231020/', 'tags':root+'/tags','main-run':root+'/actions/runs/46934435015','branch-run':root+'/actions/runs/46913566181','package':'https://github.com/users/amiraliRa2005/packages/container/package/lab-queue','hello-package':'https://github.com/users/amiraliRa2005/packages/container/package/cc-hello','pull-request':root+'/pull/1'}
           with sync_playwright() as p:
               browser=p.chromium.launch()
               page=browser.new_page(viewport={'width':1560,'height':1100})
@@ -34,6 +35,16 @@ jobs:
                   print(stage,name,url,page.title())
               browser.close()
           PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-evidence
+          run-id: 46932485048
+          github-token: ${{ github.token }}
+          path: evidence/raw
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xterm imagemagick
+          python .github/render_evidence.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
