@@ -55,6 +55,7 @@ class QueueHandler(BaseHTTPRequestHandler):
         route = self.path if self.path in known_routes else "unknown"
         if metrics is not None and (self.command, route) == ("GET", "/metrics"):
             self.respond(200, metrics.render(), "text/plain; version=0.0.4; charset=utf-8")
+            metrics.observe_http(route, self.command, 200, perf_counter() - start)
             return
         try:
             status, text = self.dispatch(route)
