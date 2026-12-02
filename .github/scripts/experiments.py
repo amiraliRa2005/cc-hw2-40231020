@@ -78,7 +78,7 @@ run('docker build --progress=plain -t full .; docker run --rm full', 'fig4', p1)
 run('docker build --progress=plain -f Dockerfile.slim -t slim .', 'slim-build', p1)
 run('docker image inspect --format "{{json .RepoTags}} {{.Size}} bytes" full slim', 'fig5')
 ref = f'ghcr.io/{OWNER}/cc-hello:slim'
-run(f'docker tag slim {ref}; docker push {ref}; docker image rm {ref} slim; docker pull {ref}; docker run --rm {ref}', 'fig5')
+run(f'docker tag slim {ref}; docker push {ref}; docker image rm {ref} slim; docker pull {ref}; docker run --rm {ref}; docker image inspect --format "{{{{json .RepoTags}}}} {{{{.Size}}}} bytes" full {ref}', 'fig5')
 run('docker build --no-cache --progress=plain -t full .', 'fig6-a', p1)
 app = p1 / 'app.py'; original = app.read_text()
 try:
@@ -88,7 +88,8 @@ finally:
     app.write_text(original)
 secret = p1 / 'secrets'
 run('docker build -f Dockerfile.leaky -t secret-leaky .; docker run --rm secret-leaky; docker save -o /tmp/leaky.tar secret-leaky; python inspect_layers.py /tmp/leaky.tar --expect present', 'fig13-a', secret)
-run('docker build --no-cache -f Dockerfile.secret --secret id=demo,src=secret.txt -t secret-safe .; docker run --rm secret-safe; docker save -o /tmp/safe.tar secret-safe; python inspect_layers.py /tmp/safe.tar --expect absent; docker image history --no-trunc secret-safe', 'fig13', secret)
+run('docker build --no-cache -f Dockerfile.secret --secret id=demo,src=secret.txt -t secret-safe .; docker run --rm secret-safe; docker save -o /tmp/safe.tar secret-safe; python inspect_layers.py /tmp/safe.tar --expect absent', 'fig13', secret)
+run('docker image history --no-trunc secret-safe', 'secret-history', secret)
 p2 = ROOT / 'part2'
 (p2 / '.env').write_text('APP_PORT=8000\nREDIS_PASSWORD=' + os.urandom(24).hex() + '\n')
 single = 'docker compose -p hw2-single -f compose.single.yaml '
@@ -121,12 +122,12 @@ run('python tools/concurrent_join.py --url http://localhost:8000 --drain', 'race
 run('python tools/concurrent_next.py --url http://localhost:8000', 'next-after-result', p2)
 run(filecompose + 'ps; ' + filecompose + "logs --no-log-prefix proxy | sed -n 's/.*upstream=//p' | sort | uniq -c; " + filecompose + 'down', 'fig14', p2)
 redis = 'docker compose -p hw2-redis -f compose.redis.yaml -f compose.monitor.yaml '
-run(redis + 'up -d --build --scale app=3', 'bonus1', p2)
+run(redis + 'up -d --build --scale app=3', 'bonus1-build', p2)
 ready('http://localhost:8000/health'); ready('http://localhost:9090/-/ready')
 run('python tools/concurrent_join.py --url http://localhost:8000 --drain; python tools/concurrent_next.py --url http://localhost:8000', 'redis-concurrency', p2)
 run('curl -i -sS -X POST -H "Content-Type: application/json" -d \'{"name":""}\' localhost:8000/join; curl -fsS -X POST -H "Content-Type: application/json" -d \'{"name":"kept-A"}\' localhost:8000/join; curl -fsS -X POST -H "Content-Type: application/json" -d \'{"name":"kept-B"}\' localhost:8000/join', 'bonus1', p2)
 readlist = 'exec -T db sh -c \'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli LRANGE lab-queue 0 -1\''
-run(redis + readlist + '; ' + redis + 'rm -sf db; ' + redis + 'up -d --wait db; ' + redis + readlist, 'bonus1', p2)
+run(redis + readlist + '; ' + redis + 'rm -sf db; ' + redis + 'up -d --wait db; ' + redis + readlist, 'bonus1-volume', p2)
 run('curl -i -sS -X POST localhost:8000/next; curl -i -sS -X POST localhost:8000/next; curl -i -sS -X POST localhost:8000/next', 'bonus1', p2)
 run(redis + 'ps', 'bonus1', p2)
 run('python tools/monitor_load.py --url http://localhost:8000', 'monitor-load', p2)
@@ -155,6 +156,6 @@ for title, query in [('requests','sum(rate(http_requests_total{job="app",route!=
     (OUT / ('range-' + title + '.json')).write_text(urlopen(url).read().decode())
     browser('http://localhost:9090/query?' + urlencode({'g0.expr':query,'g0.tab':0,'g0.range_input':'5m'}), 'bonus2-' + title + '.png')
 run(redis + 'down', 'cleanup', p2)
-for name in ['environment','fig1','fig2','fig3','fig4','fig5','fig6','fig7','fig7-postman','fig8','fig9','fig13-a','fig13','fig14-before','fig14','race-before-result','race-after-result','next-after-result','bonus1','redis-concurrency','bonus2-outage','bonus2-recovery','tests-pass','tests-fail']:
-    shot(name, tail=name in ['fig1','fig4','fig5','fig7','fig13-a','fig13','tests-fail'])
+for name in ['environment','fig1','fig2','fig3','fig4','fig5','fig6','fig7','fig7-postman','fig8','fig9','fig13-a','fig13','fig14-before','fig14','race-before-result','race-after-result','next-after-result','bonus1','bonus1-volume','redis-concurrency','bonus2-outage','bonus2-recovery','tests-pass','tests-fail']:
+    shot(name, tail=name in ['fig1','fig4','fig5','fig7','fig13-a','fig13','bonus1','tests-fail'])
 print('All Docker experiments completed successfully.')
