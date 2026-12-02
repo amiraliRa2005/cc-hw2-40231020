@@ -55,7 +55,8 @@ def browser(url, filename):
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={'width': 1440, 'height': 1000})
-        page.goto(url, wait_until='networkidle')
+        page.goto(url, wait_until='domcontentloaded')
+        page.wait_for_timeout(1500)
         page.screenshot(path=str(OUT / filename), full_page=True)
         b.close()
 

@@ -8,7 +8,7 @@ permissions:
   packages: write
 jobs:
   experiments:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xterm imagemagick
+          sudo apt-get install -y -qq --no-install-recommends xvfb xterm imagemagick
           python -m pip install -r part2/requirements-dev.txt playwright
           python -m playwright install chromium --with-deps
           npm install -g newman
