@@ -1,0 +1,41 @@
+name: Publication screenshots
+on:
+  push:
+    branches: [web-evidence]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install chromium --with-deps
+      - run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          stage=Path('.github/evidence-stage.txt').read_text().strip()
+          root='https://github.com/'+os.environ['GITHUB_REPOSITORY']
+          urls={'pages':'https://amiralira2005.github.io/cc-hw2-40231020/', 'tags':root+'/tags','main-run':root+'/actions/runs/46913017473','branch-run':root+'/actions/runs/46913566181','package':'https://github.com/users/amiraliRa2005/packages/container/package/lab-queue'}
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1560,'height':1100})
+              for name,url in urls.items():
+                  page.goto(url,wait_until='networkidle')
+                  page.screenshot(path=f'evidence/{stage}-{name}.png',full_page=True)
+                  Path(f'evidence/{stage}-{name}.html').write_text(page.content())
+                  print(stage,name,url,page.title())
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-screenshots
+          path: evidence/
