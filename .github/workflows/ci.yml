@@ -138,7 +138,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.push.outputs.is_current == 'true'
     concurrency:
       group: pages-publication
-      queue: max
+      cancel-in-progress: false
     permissions:
       contents: read
       pages: write
