@@ -98,7 +98,7 @@ python tools/monitor_load.py --url http://localhost:8000
 docker compose -p hw2-redis -f compose.redis.yaml -f compose.monitor.yaml stop db
 curl -i -sS -X POST http://localhost:8000/next
 # Wait for two scrape periods and record target + Redis metrics.
-docker compose -p hw2-redis -f compose.redis.yaml -f compose.monitor.yaml start --wait db
+docker compose -p hw2-redis -f compose.redis.yaml -f compose.monitor.yaml up -d --wait db
 curl -i -sS -X POST -H 'Content-Type: application/json' --data '{"name":"recovery"}' http://localhost:8000/join
 curl -i -sS -X POST http://localhost:8000/next
 docker compose -p hw2-redis -f compose.redis.yaml -f compose.monitor.yaml down
