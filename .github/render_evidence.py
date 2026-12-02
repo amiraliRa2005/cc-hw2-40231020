@@ -7,7 +7,7 @@ names=['environment','fig1','fig2','fig3','fig4','fig5','fig6-a','fig6','fig7','
 for name in names:
     text=(raw/(name+'.txt')).read_text(errors='replace').splitlines()
     commands=[line for line in text if '@' in line and '$ ' in line]
-    selected=text[-38:] if name in ['fig1','fig4','fig5','fig6-a','fig7','fig13-a','fig13','bonus1','tests-fail'] else text[:38]
+    selected=text[-38:] if name in ['fig1','fig4','fig5','fig6-a','fig7','fig13-a','fig13','fig14-before','fig14','bonus1','tests-fail'] else text[:38]
     display=out/(name+'.txt')
     prefix=commands[0] if commands else 'Recorded Docker experiment output'
     display.write_text(prefix+'\n[Recorded command output excerpt; full transcript is included]\n'+'\n'.join(selected)+'\n')
