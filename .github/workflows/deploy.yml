@@ -1,0 +1,45 @@
+name: Deploy a Git tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Git tag to deploy
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-publication
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Verify the input names a tag
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git check-ref-format "refs/tags/$TAG"
+          encoded="$(python -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["TAG"], safe=""))')"
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$encoded" --jq .ref
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/configure-pages@v5
+      - env:
+          VERSION: ${{ inputs.tag }}
+        run: python .github/render_pages.py "$VERSION"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: part2/site
+      - uses: actions/deploy-pages@v4
+        id: deployment
