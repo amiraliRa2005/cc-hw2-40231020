@@ -1,29 +1,40 @@
-"""Queue stored as one name per line.
-
-The HTTP server must call these functions. Tests call them directly,
-with a temporary directory, and do not start Docker.
-"""
-
-from __future__ import annotations
+"""File-backed FIFO queue with one name per line."""
 
 from pathlib import Path
 
 
-def join(path: str | Path, name: str) -> int:
-    """Append one person and return the ticket number.
+def validate_name(name: str) -> str:
+    line_breaks = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
+    if not isinstance(name, str) or any(char in name for char in line_breaks):
+        raise ValueError("invalid name")
+    name = name.strip()
+    if not name or len(name) > 40:
+        raise ValueError("invalid name")
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ValueError("invalid name") from error
+    return name
 
-    The ticket number is how many names are in the file after this join.
-    Strip spaces around the name before storing it.
-    Raise ValueError, and do not create or change the file, when the
-    stripped name is empty, longer than 40 characters, or the original
-    name contains a newline.
-    """
-    raise NotImplementedError("TODO: append a line and return the ticket number")
+
+def join(path: str | Path, name: str) -> int:
+    name = validate_name(name)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+", encoding="utf-8") as file:
+        file.seek(0)
+        ticket = sum(1 for _ in file) + 1
+        file.write(name + "\n")
+    return ticket
 
 
 def take(path: str | Path) -> str:
-    """Remove and return the first name.
-
-    Raise LookupError when the file is missing or has no names.
-    """
-    raise NotImplementedError("TODO: remove the first line and return that name")
+    path = Path(path)
+    try:
+        names = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError as error:
+        raise LookupError("empty") from error
+    if not names:
+        raise LookupError("empty")
+    path.write_text("".join(name + "\n" for name in names[1:]), encoding="utf-8")
+    return names[0]
