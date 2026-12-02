@@ -44,9 +44,11 @@ def shot(file, lines=42, tail=False):
     display = OUT / (file + '-view.txt')
     text = source.read_text(errors='replace').splitlines()
     selected = text[-lines:] if tail else text[:lines]
+    if tail and len(text) > lines:
+        selected = [text[1], '[recorded output excerpt]', *selected]
     display.write_text('\n'.join(selected) + '\n')
     command = f'cat {shlex.quote(str(display))}; sleep 3'
-    screen = f'xterm -geometry 156x{lines + 2} -fa "DejaVu Sans Mono" -fs 10 -bg "#101820" -fg "#e9edf0" -T "Recorded Docker command output" -e bash -c {shlex.quote(command)} & sleep 1; import -window root {shlex.quote(str(OUT / (file + ".png")))}; wait'
+    screen = f'xterm -geometry 156x{len(selected) + 2} -fa "DejaVu Sans Mono" -fs 10 -bg "#101820" -fg "#e9edf0" -T "Recorded Docker command output" -e bash -c {shlex.quote(command)} & sleep 1; import -window root {shlex.quote(str(OUT / (file + ".png")))}; wait'
     subprocess.run(['xvfb-run', '-a', '-s', '-screen 0 1600x1000x24', 'bash', '-c', screen], check=True)
 
 
